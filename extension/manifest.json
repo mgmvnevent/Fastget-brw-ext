@@ -1,0 +1,106 @@
+{
+  "manifest_version": 3,
+  "name": "YT-DLP + IDM Bridge",
+  "version": "2.5.0",
+  "description": "Bắt link YouTube, Playlist, Clip & Media đa trang tốc độ cao bằng yt-dlp + aria2c + ffmpeg, hỗ trợ gửi link sang IDM.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAl5hZIxmpxf8adzW3wfMkk2n3lkVF73rNd7a0K4tEVyZvGoNcRcu/UQti0pTP0l/p6eCeaWoezXaLU/vKStdT6903jiFqvbhpb0dRcbXjaTai7zvAMvBfqB/bWLrzZC1mBMy5CU5PSLOLHh+ieezPGL3sdUhepn6JjaPfekOKydKT1tnsrpjboqc2ny1PVi4yZ4UoP/KgDtkOW5Kj8djcWTT3Zw/Qnptgjutr+20F/ZYyFTt/mgIZlqSZHkj/B4SCfzWW5vcaVk861ImiRo/7oTFh2/ybCpYkck4DvtIU9SCfeFxPKJbaZIHO6LxPJxraR4sNT4n/JPtz0O8qnnbYQwIDAQAB",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "YT-DLP + IDM Bridge",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "side_panel": {
+    "default_path": "manager.html"
+  },
+  "commands": {
+    "quick-download-video": {
+      "suggested_key": {
+        "default": "Alt+Shift+D",
+        "mac": "Alt+Shift+D"
+      },
+      "description": "Quick download active tab (default video preset)"
+    },
+    "quick-download-audio": {
+      "suggested_key": {
+        "default": "Alt+Shift+M",
+        "mac": "Alt+Shift+M"
+      },
+      "description": "Quick download active tab as MP3 audio"
+    },
+    "toggle-side-panel": {
+      "suggested_key": {
+        "default": "Alt+Shift+Y",
+        "mac": "Alt+Shift+Y"
+      },
+      "description": "Open Download Manager Side Panel"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": [
+    "nativeMessaging",
+    "tabs",
+    "activeTab",
+    "storage",
+    "contextMenus",
+    "notifications",
+    "scripting",
+    "cookies",
+    "webRequest",
+    "sidePanel"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "content_scripts": [
+    {
+      "matches": ["*://*.youtube.com/*"],
+      "js": ["ui_prefs.js", "content.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "exclude_matches": ["*://*.youtube.com/*"],
+      "js": ["media_sniff.js"],
+      "run_at": "document_start",
+      "world": "MAIN",
+      "all_frames": true,
+      "match_about_blank": true,
+      "match_origin_as_fallback": true
+    },
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "exclude_matches": ["*://*.youtube.com/*"],
+      "js": ["media_collector.js"],
+      "run_at": "document_start",
+      "all_frames": true,
+      "match_about_blank": true,
+      "match_origin_as_fallback": true
+    },
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "exclude_matches": ["*://*.youtube.com/*"],
+      "js": ["ui_prefs.js", "universal.js"],
+      "run_at": "document_idle",
+      "all_frames": false
+    },
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["ui_prefs.js", "speed.js"],
+      "run_at": "document_idle",
+      "all_frames": true,
+      "match_about_blank": true,
+      "match_origin_as_fallback": true
+    }
+  ]
+}

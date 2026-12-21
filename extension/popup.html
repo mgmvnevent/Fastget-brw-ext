@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en" data-ui-ready="0">
+<head>
+  <meta charset="UTF-8" />
+  <title>YT-DLP Bridge</title>
+  <link rel="icon" type="image/png" href="icons/icon48.png" />
+  <link rel="stylesheet" href="ui_tokens.css" />
+  <link rel="stylesheet" href="popup.css" />
+  <script src="ui_prefs.js"></script>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="brand">
+        <img src="icons/icon48.png" alt="YT-DLP Bridge" class="logo" />
+        <div class="brand-text">
+          <div class="brand-row">
+            <span class="brand-title" data-i18n="app.name">YT-DLP Bridge</span>
+            <button type="button" class="health-pill" id="btnHealthToggle" aria-expanded="false" aria-controls="healthPopover">
+              <span class="health-dot"></span>
+              <span id="healthLabel" data-i18n="health.checking">Checking host...</span>
+            </button>
+          </div>
+          <div class="brand-sub" id="hostSummary" data-i18n="health.checking">Checking host...</div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" class="icon-btn" id="btnThemeToggle" aria-pressed="false" title="Switch theme"></button>
+        <button type="button" class="icon-btn lang-btn" id="btnLangToggle" title="Switch language">VI</button>
+        <button type="button" class="icon-btn" id="btnOpenSidePanel" data-i18n-title="action.sidePanel" data-i18n-aria="action.sidePanel" title="Open Side Panel"></button>
+        <button type="button" class="icon-btn" id="btnExpandManager" title="Open Manager"></button>
+      </div>
+    </header>
+
+    <div id="healthPopover" class="health-popover" hidden></div>
+
+    <nav class="tabs" role="tablist">
+      <button type="button" class="tab active" data-tab="current" role="tab" aria-selected="true" data-i18n="nav.current">Current Page</button>
+      <button type="button" class="tab" data-tab="jobs" role="tab" aria-selected="false">
+        <span data-i18n="nav.jobs">Downloads</span>
+        <span class="tab-badge tabular" id="jobsBadge" hidden>0</span>
+      </button>
+      <button type="button" class="tab" data-tab="settings" role="tab" aria-selected="false" data-i18n="nav.settings">Settings</button>
+    </nav>
+
+    <div id="popupToast" class="toast" hidden role="status" aria-live="polite"></div>
+
+    <main class="main">
+      <!-- Tab 1: Current Page -->
+      <section class="panel active" id="tab-current">
+        <div class="page-card">
+          <div class="page-title" id="pageTitle">...</div>
+          <div class="page-url" id="pageUrl"></div>
+        </div>
+
+        <div class="dir-bar">
+          <div class="dir-info">
+            <span class="dir-icon" id="iconFolderCur"></span>
+            <span class="dir-label" data-i18n="label.saveTo">Save to:</span>
+            <span class="dir-path" id="currentDownloadDir">...</span>
+          </div>
+          <div class="dir-actions">
+            <select id="selectRecentDir" class="dir-select" data-i18n-aria="label.recentFolders" data-i18n-title="label.recentFolders" hidden></select>
+            <button type="button" class="btn small ghost" id="btnBrowseCurrent" data-i18n="action.browse">Browse...</button>
+          </div>
+        </div>
+
+        <div id="unhideSiteBar" class="notice-bar" hidden>
+          <span data-i18n="label.pageHiddenNote">Floating widget is hidden on this site</span>
+          <button type="button" class="btn small ghost" id="btnUnhideSite" data-i18n="action.unhideSite">Show floating button</button>
+        </div>
+
+        <div id="inlineActiveJobs" class="inline-jobs" hidden></div>
+
+        <div class="action-card">
+          <div class="primary-row">
+            <select id="popupPresetSelect" class="preset-select" data-i18n-aria="set.defaultPreset" aria-label="Default quality">
+              <option value="best_mp4" data-i18n="preset.best_mp4">Best MP4</option>
+              <option value="1080p" data-i18n="preset.1080p">1080p MP4</option>
+              <option value="720p" data-i18n="preset.720p">720p MP4</option>
+              <option value="audio_mp3" data-i18n="preset.audio_mp3">Audio MP3</option>
+              <option value="audio_m4a" data-i18n="preset.audio_m4a">Audio M4A</option>
+              <option value="audio_wav" data-i18n="preset.audio_wav">Audio WAV (48kHz AE)</option>
+              <option value="clip_gif" data-i18n="preset.clip_gif">Animated GIF (Clip)</option>
+            </select>
+            <button type="button" class="btn primary dl-main" id="btnPopupDownload">
+              <span class="btn-ico" id="iconDlMain"></span>
+              <span data-i18n="action.download">Download</span>
+            </button>
+          </div>
+
+          <div class="subtools-row">
+            <button type="button" class="btn small ghost" id="btnProbe">
+              <span class="btn-ico" id="iconProbe"></span>
+              <span data-i18n="action.formats">Formats</span>
+            </button>
+            <button type="button" class="btn small ghost" id="btnToggleClipPopup" aria-expanded="false" aria-controls="clipPopupBox">
+              <span class="btn-ico" id="iconClip"></span>
+              <span data-i18n="action.clip">Clip</span>
+              <span id="clipRangeChip" class="chip-inline tabular" hidden></span>
+            </button>
+            <button type="button" class="btn small ghost" id="btnScanPlaylistPopup" hidden>
+              <span class="btn-ico" id="iconPl"></span>
+              <span data-i18n="action.playlist">Playlist</span>
+            </button>
+            <button type="button" class="btn small ghost" id="btnSaveThumbPopup" data-i18n-title="action.saveThumbTitle" title="Download highest-resolution thumbnail as PNG">
+              <span class="btn-ico" id="iconThumbPopup"></span>
+              <span data-i18n="action.saveThumb">Cover PNG</span>
+            </button>
+          </div>
+
+          <div id="popupSpeedBar" class="speed-bar" hidden>
+            <label class="speed-chk-wrap">
+              <input type="checkbox" id="chkPopupApplySpeed" checked />
+              <span id="lblPopupApplySpeed">Download at 1.5x speed</span>
+            </label>
+            <select id="popupDownloadSpeed" class="preset-sel compact" data-i18n-aria="speed.downloadSpeed" aria-label="Download speed">
+              <option value="1" data-i18n="speed.normal">1.0x (Original)</option>
+              <option value="0.5">0.5x</option>
+              <option value="0.75">0.75x</option>
+              <option value="1.25">1.25x</option>
+              <option value="1.5">1.5x</option>
+              <option value="1.75">1.75x</option>
+              <option value="2">2.0x</option>
+              <option value="2.5">2.5x</option>
+              <option value="3">3.0x</option>
+              <option value="4">4.0x</option>
+            </select>
+          </div>
+
+          <div id="clipPopupBox" class="clip-popup-box" hidden>
+            <div class="clip-input-row">
+              <input type="text" id="popupClipStart" class="tabular" data-i18n-ph="label.clipFrom" placeholder="Start (01:20)" />
+              <span class="sep">–</span>
+              <input type="text" id="popupClipEnd" class="tabular" data-i18n-ph="label.clipTo" placeholder="End (03:45)" />
+              <button type="button" class="btn small" id="btnPopupAddClip" data-i18n="clip.addSegment" data-i18n-title="clip.addSegmentTitle">+ Clip</button>
+            </div>
+            <div id="popupClipSegments" class="clip-seg-list" hidden></div>
+            <label id="popupClipMergeRow" class="clip-merge-row" hidden><input type="checkbox" id="chkPopupMergeClips" checked /> <span data-i18n="clip.mergeClips">Merge clips into 1 highlight</span></label>
+          </div>
+
+          <div id="popupAudioBoostBar" class="audio-boost-bar">
+            <div class="audio-boost-lbl">
+              <span class="btn-ico" id="iconPopupVolume"></span>
+              <span data-i18n="audio.boost">Audio Boost</span>
+            </div>
+            <input type="range" id="popupAudioBoostRange" min="100" max="400" step="25" value="100" data-i18n-aria="audio.boost" aria-label="Audio Boost" />
+            <span id="popupAudioBoostVal" class="tabular">100%</span>
+            <button type="button" class="btn small ghost" id="btnPopupVoiceEq" aria-pressed="false" data-i18n="audio.voiceEq" data-i18n-title="audio.voiceEqTitle">Voice EQ</button>
+            <button type="button" class="btn small ghost" id="btnPopupAudioReset" data-i18n-title="audio.reset" data-i18n-aria="audio.reset" disabled>↺</button>
+          </div>
+
+          <div class="idm-row" id="popupIdmRow">
+            <select id="popupIdmMode" class="idm-select" data-i18n-aria="idm.modeLabel" aria-label="IDM mode">
+              <option value="audio" data-i18n="idm.audio">Audio M4A -> IDM</option>
+              <option value="progressive" data-i18n="idm.progressive">Video w/ Audio -> IDM</option>
+              <option value="direct" data-i18n="idm.direct">Direct URL -> IDM</option>
+            </select>
+            <button type="button" class="btn idm" id="btnPopupSendIdm">
+              <span class="btn-ico" id="iconIdmBtn"></span>
+              <span data-i18n="action.sendIdm">Send to IDM</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="detectedMediaBox" class="probe-results" hidden></div>
+        <div id="probeResults" class="probe-results" hidden></div>
+      </section>
+
+      <!-- Tab 2: Jobs & History -->
+      <section class="panel" id="tab-jobs">
+        <div class="jobs-toolbar">
+          <div class="jobs-toolbar-group">
+            <button type="button" class="btn small" id="btnPauseAll" data-i18n="action.pauseAll">Pause All</button>
+            <button type="button" class="btn small" id="btnResumeAll" data-i18n="action.resumeAll">Resume All</button>
+            <button type="button" class="btn small ghost" id="btnExpandFromJobs" data-i18n="action.openManager">Open Manager</button>
+          </div>
+          <div class="jobs-toolbar-group">
+            <button type="button" class="btn small ghost" id="btnOpenDownloadDir" data-i18n="action.openFolder">Open Folder</button>
+            <button type="button" class="btn small danger-outline" id="btnClearHistory" data-i18n="action.clearHistory">Clear History</button>
+          </div>
+        </div>
+        <div id="jobsList" class="jobs-list"></div>
+      </section>
+
+      <!-- Tab 3: Settings -->
+      <section class="panel" id="tab-settings">
+        <div class="settings-section-lbl" data-i18n="set.groupDownloads">Downloads &amp; Naming</div>
+        <div class="form-group">
+          <label for="inputDownloadDir" data-i18n="label.downloadDir">Download folder</label>
+          <div class="input-row">
+            <input type="text" id="inputDownloadDir" data-i18n-ph="label.defaultDownloads" placeholder="Downloads (default)" />
+            <button type="button" class="btn small" id="btnBrowseSettings" data-i18n="action.browse">Browse...</button>
+          </div>
+          <div id="recentDirsBox" class="recent-chips"></div>
+        </div>
+
+        <div class="settings-grid-2">
+          <div class="form-group">
+            <label for="selectDefaultPreset" data-i18n="set.defaultPreset">Default quality</label>
+            <select id="selectDefaultPreset">
+              <option value="best_mp4" data-i18n="preset.best_mp4">Best MP4</option>
+              <option value="1080p" data-i18n="preset.1080p">1080p MP4</option>
+              <option value="720p" data-i18n="preset.720p">720p MP4</option>
+              <option value="audio_mp3" data-i18n="preset.audio_mp3">Audio MP3</option>
+              <option value="audio_m4a" data-i18n="preset.audio_m4a">Audio M4A</option>
+              <option value="audio_wav" data-i18n="preset.audio_wav">Audio WAV (48kHz AE)</option>
+              <option value="clip_gif" data-i18n="preset.clip_gif">Animated GIF (Clip)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="selectFilenameTemplate" data-i18n="set.filenameTemplate">Filename pattern</label>
+            <select id="selectFilenameTemplate">
+              <option value="title_id" data-i18n="set.tplTitleId">Title + [ID].ext</option>
+              <option value="title_only" data-i18n="set.tplTitleOnly">Title only.ext</option>
+              <option value="uploader_title" data-i18n="set.tplUploaderTitle">Channel - Title.ext</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="selectConflictPolicy" data-i18n="set.conflictPolicy">File conflict</label>
+            <select id="selectConflictPolicy">
+              <option value="rename" data-i18n="set.conflictRename">Auto-rename (1)</option>
+              <option value="overwrite" data-i18n="set.conflictOverwrite">Overwrite</option>
+              <option value="skip" data-i18n="set.conflictSkip">Skip existing</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="selectSponsorBlock" data-i18n="set.sponsorblock">SponsorBlock</label>
+            <select id="selectSponsorBlock">
+              <option value="off" data-i18n="set.sbOff">Off</option>
+              <option value="sponsor" data-i18n="set.sbSponsor">Skip sponsors</option>
+              <option value="all" data-i18n="set.sbAll">Skip Intro/Outro/Sponsor</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="settings-section-lbl" data-i18n="set.groupPerformance">Performance &amp; Speed</div>
+        <div class="settings-grid-2">
+          <div class="form-group">
+            <label for="inputMaxConcurrent" data-i18n="set.maxConcurrent">Max parallel downloads (1-5)</label>
+            <input type="number" id="inputMaxConcurrent" min="1" max="5" value="2" class="tabular" />
+          </div>
+          <div class="form-group">
+            <label for="inputRateLimit" data-i18n="set.rateLimit">Speed limit</label>
+            <input type="text" id="inputRateLimit" data-i18n-ph="set.ratePlaceholder" placeholder="Blank = unlimited (e.g. 2M)" />
+          </div>
+          <div class="form-group">
+            <label for="selectAriaConns" data-i18n="set.ariaConns">aria2c connections</label>
+            <select id="selectAriaConns">
+              <option value="16">16</option>
+              <option value="8">8</option>
+              <option value="4">4</option>
+            </select>
+          </div>
+        </div>
+
+        <label class="toggle-row">
+          <div>
+            <div class="toggle-title" data-i18n="set.useAria2">Multi-thread aria2c acceleration</div>
+            <div class="toggle-desc" data-i18n="set.useAria2Desc">Fast multi-connection downloads with auto yt-dlp fallback</div>
+          </div>
+          <input type="checkbox" id="chkAria2" />
+        </label>
+
+        <label class="toggle-row">
+          <div>
+            <div class="toggle-title" data-i18n="set.forceCfr">Lock Constant Frame Rate (CFR)</div>
+            <div class="toggle-desc" data-i18n="set.forceCfrDesc">Fixes VFR audio/video sync drift from TikTok/Facebook in After Effects</div>
+          </div>
+          <input type="checkbox" id="chkForceCfr" />
+        </label>
+
+        <div class="settings-section-lbl" data-i18n="set.groupWidgets">Widgets &amp; Automation</div>
+        <label class="toggle-row">
+          <div>
+            <div class="toggle-title" data-i18n="set.embedThumb">Embed cover art &amp; metadata</div>
+            <div class="toggle-desc" data-i18n="set.embedThumbDesc">Attach thumbnail and artist/channel info</div>
+          </div>
+          <input type="checkbox" id="chkEmbedThumb" />
+        </label>
+
+        <label class="toggle-row">
+          <div>
+            <div class="toggle-title" data-i18n="set.browserCookies">Use Chrome cookies (private/age-restricted)</div>
+            <div class="toggle-desc" data-i18n="set.browserCookiesDesc">Temporarily sends cookies only for the current URL</div>
+          </div>
+          <input type="checkbox" id="chkBrowserCookies" />
+        </label>
+
+        <label class="toggle-row">
+          <div>
+            <div class="toggle-title" data-i18n="set.showYtBtn">Show floating widget on YouTube</div>
+            <div class="toggle-desc" data-i18n="set.showYtBtnDesc">Shows download pill on the YouTube player</div>
+          </div>
+          <input type="checkbox" id="chkYtBtn" />
+        </label>
+
+        <label class="toggle-row">
+          <div>
+            <div class="toggle-title" data-i18n="set.showMediaBtn">Show floating media detector on other sites</div>
+            <div class="toggle-desc" data-i18n="set.showMediaBtnDesc">Appears bottom-right when audio/video plays</div>
+          </div>
+          <input type="checkbox" id="chkMediaBtn" />
+        </label>
+
+        <label class="toggle-row">
+          <div>
+            <div class="toggle-title" data-i18n="set.quietYt">Fade YouTube pill when idle</div>
+            <div class="toggle-desc" data-i18n="set.quietYtDesc">Keeps video view unobstructed until hovered</div>
+          </div>
+          <input type="checkbox" id="chkQuietYt" />
+        </label>
+
+        <label class="toggle-row">
+          <div>
+            <div class="toggle-title" data-i18n="set.embedSubs">Embed subtitles (VI / EN)</div>
+            <div class="toggle-desc" data-i18n="set.embedSubsDesc">Downloads and embeds available subtitles into video</div>
+          </div>
+          <input type="checkbox" id="chkSubs" />
+        </label>
+
+        <label class="toggle-row">
+          <div>
+            <div class="toggle-title" data-i18n="set.saveSubsFile">Save .srt subtitle file</div>
+            <div class="toggle-desc" data-i18n="set.saveSubsFileDesc">Exports separate .srt file next to downloaded media</div>
+          </div>
+          <input type="checkbox" id="chkSaveSubsFile" />
+        </label>
+
+        <label class="toggle-row">
+          <div>
+            <div class="toggle-title" data-i18n="set.autoAiSubs">Auto-generate AI subtitles (.srt)</div>
+            <div class="toggle-desc" data-i18n="set.autoAiSubsDesc">Run local Whisper after download (auto-synced to download speed)</div>
+          </div>
+          <input type="checkbox" id="chkAutoAiSubs" />
+        </label>
+
+        <div class="settings-grid-2">
+          <div class="form-group">
+            <label for="selectWhisperModel" data-i18n="set.whisperModel">AI Subtitle Model</label>
+            <select id="selectWhisperModel">
+              <option value="tiny" data-i18n="set.whisperModelTiny">tiny (~75 MB · Fastest)</option>
+              <option value="base" data-i18n="set.whisperModelBase">base (~140 MB · Fast)</option>
+              <option value="small" data-i18n="set.whisperModelSmall">small (~460 MB · Balanced)</option>
+              <option value="medium" data-i18n="set.whisperModelMedium">medium (~1.5 GB · Accurate)</option>
+              <option value="large-v3-turbo" data-i18n="set.whisperModelLarge">large-v3-turbo (Best quality)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="selectWhisperLang" data-i18n="set.whisperLang">AI Subtitle Language</label>
+            <select id="selectWhisperLang">
+              <option value="auto" data-i18n="set.whisperLangAuto">Auto-detect</option>
+              <option value="vi" data-i18n="set.whisperLangVi">Vietnamese (vi)</option>
+              <option value="en" data-i18n="set.whisperLangEn">English (en)</option>
+              <option value="ja" data-i18n="set.whisperLangJa">Japanese (ja)</option>
+              <option value="ko" data-i18n="set.whisperLangKo">Korean (ko)</option>
+              <option value="zh" data-i18n="set.whisperLangZh">Chinese (zh)</option>
+            </select>
+          </div>
+        </div>
+
+        <label class="toggle-row">
+          <div>
+            <div class="toggle-title" data-i18n="set.notify">Desktop notifications</div>
+            <div class="toggle-desc" data-i18n="set.notifyDesc">Show system notifications when downloads finish or fail</div>
+          </div>
+          <input type="checkbox" id="chkNotify" />
+        </label>
+
+        <div class="settings-section-lbl" data-i18n="speed.title">Video Speed &amp; Hotkeys</div>
+        <label class="toggle-row">
+          <div>
+            <div class="toggle-title" data-i18n="speed.enable">Enable playback speed control</div>
+            <div class="toggle-desc" data-i18n="speed.enableDesc">Control HTML5 video/audio speed beyond 2x on all sites</div>
+          </div>
+          <input type="checkbox" id="chkSpeedEnabled" />
+        </label>
+        <label class="toggle-row">
+          <div>
+            <div class="toggle-title" data-i18n="speed.showBadge">Show speed badge</div>
+            <div class="toggle-desc" data-i18n="speed.badgeDesc">Compact corner overlay over videos</div>
+          </div>
+          <input type="checkbox" id="chkSpeedBadge" />
+        </label>
+        <label class="toggle-row">
+          <div>
+            <div class="toggle-title" data-i18n="speed.hotkeys">Keyboard shortcuts</div>
+            <div class="toggle-desc" data-i18n="speed.hotkeysDesc">Quick adjust while watching (ignores text inputs)</div>
+          </div>
+          <input type="checkbox" id="chkSpeedHotkeys" />
+        </label>
+        <label class="toggle-row">
+          <div>
+            <div class="toggle-title" data-i18n="speed.remember">Remember per site</div>
+            <div class="toggle-desc" data-i18n="speed.rememberDesc">Save &amp; auto-apply speed for each domain</div>
+          </div>
+          <input type="checkbox" id="chkSpeedRemember" />
+        </label>
+        <label class="toggle-row">
+          <div>
+            <div class="toggle-title" id="lblHoldSpeedTitle">Hold H for 2x</div>
+            <div class="toggle-desc" data-i18n="speed.holdDesc">Hold key to fast-forward temporarily, release to restore</div>
+          </div>
+          <input type="checkbox" id="chkHoldSpeed" />
+        </label>
+        <div class="settings-grid-2">
+          <div class="form-group">
+            <label for="selectSpeedStep" data-i18n="speed.step">Speed step</label>
+            <select id="selectSpeedStep">
+              <option value="0.05">0.05x</option>
+              <option value="0.1">0.1x</option>
+              <option value="0.25">0.25x</option>
+              <option value="0.5">0.5x</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="selectSpeedPreferred" data-i18n="speed.preferred">Preferred speed</label>
+            <select id="selectSpeedPreferred">
+              <option value="1.25">1.25x</option>
+              <option value="1.5">1.5x</option>
+              <option value="1.75">1.75x</option>
+              <option value="2">2.0x</option>
+              <option value="2.5">2.5x</option>
+              <option value="3">3.0x</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group" style="margin-top:6px">
+          <label for="selectHoldRate" data-i18n="speed.holdRate">Hold-to-Speed rate</label>
+          <select id="selectHoldRate">
+            <option value="1.5">1.5x</option>
+            <option value="2">2.0x</option>
+            <option value="2.5">2.5x</option>
+            <option value="3">3.0x</option>
+          </select>
+        </div>
+        <div id="siteControlRow" hidden>
+          <label class="toggle-row">
+            <div>
+              <div class="toggle-title"><span data-i18n="speed.siteToggle">Speed on this site</span> (<span id="siteControlHost">—</span>)</div>
+            </div>
+            <input type="checkbox" id="chkSiteSpeed" />
+          </label>
+          <label class="toggle-row">
+            <div>
+              <div class="toggle-title" data-i18n="speed.widgetToggle">Floating widget on site</div>
+            </div>
+            <input type="checkbox" id="chkSiteWidget" />
+          </label>
+        </div>
+        <div class="hotkey-legend tabular" id="popupHotkeyLegend" data-i18n="speed.hotkeyLegend">S/D ±step · R 1x · G Fav · Hold H 2x · Z/X ±10s · V Badge</div>
+
+        <div class="settings-section-lbl" data-i18n="set.groupTools">Folder Categories &amp; Tools</div>
+        <label class="toggle-row">
+          <div>
+            <div class="toggle-title" data-i18n="set.categoryDirs">Separate Video / Music folders</div>
+            <div class="toggle-desc" data-i18n="set.categoryDirsDesc">Put video in Video folder and MP3/M4A in Music folder</div>
+          </div>
+          <input type="checkbox" id="chkCategoryDirs" />
+        </label>
+
+        <div class="settings-grid-2" id="categoryDirsBox">
+          <div class="form-group">
+            <label for="inputVideoDir" data-i18n="set.videoDir">Video folder</label>
+            <div class="input-row">
+              <input type="text" id="inputVideoDir" />
+              <button type="button" class="btn small" id="btnBrowseVideo" data-i18n-title="action.browse" data-i18n-aria="action.browse">...</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="inputAudioDir" data-i18n="set.audioDir">Music folder</label>
+            <div class="input-row">
+              <input type="text" id="inputAudioDir" />
+              <button type="button" class="btn small" id="btnBrowseAudio" data-i18n-title="action.browse" data-i18n-aria="action.browse">...</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-section-lbl" data-i18n="set.groupProductivity">Productivity &amp; Audio</div>
+        <label class="toggle-row">
+          <div>
+            <div class="toggle-title" data-i18n="set.duplicateGuard">Duplicate download guard</div>
+            <div class="toggle-desc" data-i18n="set.duplicateGuardDesc">Warn before re-downloading a recent or active URL</div>
+          </div>
+          <input type="checkbox" id="chkDuplicateGuard" />
+        </label>
+
+        <label class="toggle-row">
+          <div>
+            <div class="toggle-title" data-i18n="set.smartRouting">Smart domain/channel folders</div>
+            <div class="toggle-desc" data-i18n="set.smartRoutingDesc">Auto-sort downloads into subfolders by channel or site</div>
+          </div>
+          <input type="checkbox" id="chkSmartRouting" />
+        </label>
+
+        <label class="toggle-row">
+          <div>
+            <div class="toggle-title" data-i18n="set.loudnorm">Normalize audio loudness (-14 LUFS)</div>
+            <div class="toggle-desc" data-i18n="set.loudnormDesc">Apply EBU R128 loudness normalization via ffmpeg</div>
+          </div>
+          <input type="checkbox" id="chkLoudnorm" />
+        </label>
+
+        <label class="toggle-row">
+          <div>
+            <div class="toggle-title" data-i18n="set.trimSilence">Trim leading/trailing silence</div>
+            <div class="toggle-desc" data-i18n="set.trimSilenceDesc">Strip quiet intro/outro silence from audio downloads</div>
+          </div>
+          <input type="checkbox" id="chkTrimSilence" />
+        </label>
+
+        <div class="settings-actions">
+          <button type="button" class="btn primary" id="btnSaveSettings" data-i18n="action.save">Save Settings</button>
+          <button type="button" class="btn ghost" id="btnUpdateYtdlp" data-i18n="action.updateYtdlp">Update yt-dlp</button>
+        </div>
+
+        <div id="versionBox" class="version-box"></div>
+      </section>
+    </main>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

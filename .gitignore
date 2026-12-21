@@ -1,0 +1,32 @@
+# Local runtime state & logs
+host/config.json
+host/jobs_state.json
+host/jobs_state.json.lock
+host/jobs_deletions.json
+host/jobs_tombstones.json
+host/host.log
+host/job_locks/
+host/com.antigravity.ytdlp.json
+
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# Release archives (published via GitHub Releases)
+dist/
+
+# OS / editor artifacts
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Environment / secrets
+.env
+.env.*

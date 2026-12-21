@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en" data-ui-ready="0">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Download Manager — YT-DLP Bridge</title>
+  <link rel="icon" type="image/png" href="icons/icon48.png" />
+  <link rel="stylesheet" href="ui_tokens.css" />
+  <link rel="stylesheet" href="manager.css" />
+  <script src="ui_prefs.js"></script>
+</head>
+<body>
+  <div class="layout">
+    <header class="topbar">
+      <div class="brand">
+        <img src="icons/icon48.png" alt="YT-DLP Bridge" class="logo" />
+        <div>
+          <div class="brand-row">
+            <span class="title" data-i18n="manager.title">Download Manager</span>
+            <button type="button" class="health-pill" id="mgrBtnHealth" aria-expanded="false" aria-controls="mgrHealthPopover">
+              <span class="health-dot"></span>
+              <span id="mgrHealthLabel" data-i18n="health.checking">Checking host...</span>
+            </button>
+          </div>
+          <div class="sub" id="mgrHostSummary" data-i18n="health.checking">Checking host...</div>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <button type="button" class="icon-btn" id="mgrBtnPopout" data-i18n-title="action.popout" data-i18n-aria="action.popout" title="Open Full Window" hidden></button>
+        <button type="button" class="icon-btn" id="mgrBtnTheme" aria-pressed="false" title="Switch theme"></button>
+        <button type="button" class="icon-btn lang-btn" id="mgrBtnLang" title="Switch language">VI</button>
+        <button type="button" class="btn small ghost" id="mgrBtnToggleCustom" aria-expanded="false" aria-controls="mgrCustomDrawer">
+          <span class="btn-ico" id="iconMgrSettings"></span>
+          <span data-i18n="action.settings">Settings</span>
+        </button>
+      </div>
+
+      <div id="mgrHealthPopover" class="health-popover" hidden></div>
+    </header>
+
+    <div id="mgrToast" class="toast" hidden role="status" aria-live="polite"></div>
+
+    <!-- Quick Add & Destination Card -->
+    <section class="card quick-add">
+      <div class="quick-row">
+        <input type="text" id="mgrUrlInput" data-i18n-ph="label.urlPlaceholder" placeholder="Paste YouTube or any video/music URL (https://...)" />
+        <button type="button" class="btn ghost" id="mgrBtnUseActiveTab" data-i18n="action.useActiveTab" data-i18n-title="action.useActiveTab">Active Tab</button>
+        <select id="mgrPresetSelect" data-i18n-title="set.defaultPreset" data-i18n-aria="set.defaultPreset" title="Default quality">
+          <option value="best_mp4" data-i18n="preset.best_mp4">Best MP4</option>
+          <option value="1080p" data-i18n="preset.1080p">1080p MP4</option>
+          <option value="720p" data-i18n="preset.720p">720p MP4</option>
+          <option value="audio_mp3" data-i18n="preset.audio_mp3">Audio MP3</option>
+          <option value="audio_m4a" data-i18n="preset.audio_m4a">Audio M4A</option>
+          <option value="audio_wav" data-i18n="preset.audio_wav">Audio WAV (48kHz AE)</option>
+          <option value="clip_gif" data-i18n="preset.clip_gif">Animated GIF (Clip)</option>
+        </select>
+        <button type="button" class="btn primary" id="mgrBtnDownload">
+          <span class="btn-ico" id="iconMgrDl"></span>
+          <span data-i18n="action.download">Download</span>
+        </button>
+        <button type="button" class="btn ghost" id="mgrBtnProbe">
+          <span class="btn-ico" id="iconMgrProbe"></span>
+          <span data-i18n="action.formats">Formats</span>
+        </button>
+        <button type="button" class="btn ghost" id="mgrBtnSaveThumb" data-i18n-title="action.saveThumbTitle" title="Download highest-resolution thumbnail as PNG">
+          <span class="btn-ico" id="iconMgrThumb"></span>
+          <span data-i18n="action.saveThumb">Cover PNG</span>
+        </button>
+        <button type="button" class="btn idm" id="mgrBtnSendIdm">
+          <span class="btn-ico" id="iconMgrIdm"></span>
+          <span>IDM</span>
+        </button>
+        <button type="button" class="btn ghost" id="mgrBtnToggleClip" aria-expanded="false" aria-controls="mgrClipBar">
+          <span class="btn-ico" id="iconMgrClip"></span>
+          <span data-i18n="action.clip">Clip</span>
+          <span id="mgrClipChip" class="chip-inline tabular" hidden></span>
+        </button>
+        <button type="button" class="btn ghost" id="mgrBtnToggleBatch" aria-expanded="false" aria-controls="mgrBatchBox">
+          <span class="btn-ico" id="iconMgrBatch"></span>
+          <span data-i18n="action.batchPlaylist">Batch / Playlist</span>
+        </button>
+      </div>
+
+      <div class="dest-bar">
+        <div class="dest-info">
+          <span class="btn-ico" id="iconMgrFolder"></span>
+          <span class="dir-lbl" data-i18n="label.saveTo">Save to:</span>
+          <span class="dir-val" id="mgrDownloadDir" data-i18n="label.defaultDownloads">Downloads (default)</span>
+        </div>
+        <div class="dest-actions">
+          <button type="button" class="btn small ghost" id="mgrBtnBrowse" data-i18n="action.browse">Browse...</button>
+          <button type="button" class="btn small ghost" id="mgrBtnOpenDir" data-i18n="action.openFolder">Open Folder</button>
+        </div>
+      </div>
+
+      <div id="mgrClipBar" class="clip-bar" hidden>
+        <span class="clip-lbl" data-i18n="label.clipRange">Clip range</span>
+        <input type="text" id="mgrClipStart" class="tabular" data-i18n-ph="label.clipFrom" placeholder="Start (01:20)" />
+        <span>–</span>
+        <input type="text" id="mgrClipEnd" class="tabular" data-i18n-ph="label.clipTo" placeholder="End (03:45)" />
+        <button type="button" class="btn small" id="mgrBtnAddClip" data-i18n="clip.addSegment" data-i18n-title="clip.addSegmentTitle">+ Clip</button>
+        <label class="clip-chap-chk">
+          <input type="checkbox" id="mgrSplitChapters" />
+          <span data-i18n="label.splitChapters">Split by Chapters</span>
+        </label>
+        <label class="clip-spd-wrap">
+          <span class="clip-lbl" data-i18n="speed.downloadSpeed">Download speed</span>
+          <select id="mgrSpeedSelect" class="clip-spd-sel" data-i18n-aria="speed.downloadSpeed" aria-label="Download speed">
+            <option value="1" data-i18n="speed.normal">1.0x (Original)</option>
+            <option value="0.5">0.5x</option>
+            <option value="0.75">0.75x</option>
+            <option value="1.25">1.25x</option>
+            <option value="1.5">1.5x</option>
+            <option value="1.75">1.75x</option>
+            <option value="2">2.0x</option>
+            <option value="2.5">2.5x</option>
+            <option value="3">3.0x</option>
+            <option value="4">4.0x</option>
+          </select>
+        </label>
+        <div id="mgrClipSegments" class="clip-seg-list" hidden></div>
+        <label class="inline-chk" id="mgrClipMergeWrap" hidden><input type="checkbox" id="mgrMergeClips" checked /> <span data-i18n="clip.mergeClips">Merge clips into 1 highlight</span></label>
+      </div>
+
+      <div id="mgrBatchBox" class="batch-box" hidden>
+        <div class="batch-tabs">
+          <button type="button" class="btn small primary" id="btnTabBatchUrls" data-i18n="label.manyUrls">Batch URLs</button>
+          <button type="button" class="btn small ghost" id="btnTabPlaylist" data-i18n="label.scanPlaylist">Scan Playlist</button>
+        </div>
+        <div id="panelBatchUrls">
+          <textarea id="mgrBatchTextarea" rows="4" data-i18n-ph="label.batchPlaceholder" placeholder="Paste multiple links (one HTTP/HTTPS URL per line)..."></textarea>
+          <div class="merge-opts">
+            <label class="merge-chk"><input type="checkbox" id="mgrBatchMerge" /> <span data-i18n="label.autoMerge">Auto-merge in order into 1 file</span></label>
+            <label class="merge-chk" id="mgrBatchDeleteWrap" hidden><input type="checkbox" id="mgrBatchDeleteSrc" checked /> <span data-i18n="label.deleteSources">Delete source files after merge</span></label>
+            <input type="text" id="mgrBatchMergeTitle" class="merge-title-inp" data-i18n-ph="label.mergeNamePlaceholder" placeholder="Merged output filename..." hidden />
+          </div>
+          <div class="batch-actions">
+            <button type="button" class="btn small primary" id="mgrBtnStartBatch" data-i18n="label.addBatch">Add all to queue</button>
+          </div>
+        </div>
+        <div id="panelPlaylist" hidden>
+          <div class="batch-actions">
+            <button type="button" class="btn small" id="mgrBtnScanPlaylist" data-i18n="label.scanPlaylistFromTop">Scan Playlist from URL above</button>
+            <button type="button" class="btn small ghost" id="mgrBtnPlCopy" hidden data-i18n="action.copyUrls">Copy URLs</button>
+            <button type="button" class="btn small ghost" id="mgrBtnPlSelectAll" hidden data-i18n="action.selectAll">All</button>
+            <button type="button" class="btn small ghost" id="mgrBtnPlClearAll" hidden data-i18n="action.clearAll">None</button>
+            <button type="button" class="btn small primary tabular" id="mgrBtnPlDownload" hidden data-i18n="action.downloadSelected">Download Selected</button>
+          </div>
+          <div id="mgrPlMergeBox" class="merge-opts" hidden>
+            <label class="merge-chk"><input type="checkbox" id="mgrPlMerge" /> <span data-i18n="label.autoMerge">Auto-merge in order into 1 file</span></label>
+            <label class="merge-chk" id="mgrPlNumberWrap"><input type="checkbox" id="mgrPlNumber" checked /> <span data-i18n="label.numberPlaylist">Number files (01 - ...)</span></label>
+            <label class="merge-chk" id="mgrPlDeleteWrap" hidden><input type="checkbox" id="mgrPlDeleteSrc" checked /> <span data-i18n="label.deleteSources">Delete source files after merge</span></label>
+            <input type="text" id="mgrPlMergeTitle" class="merge-title-inp" data-i18n-ph="label.mergeNamePlaceholder" placeholder="Merged output filename..." hidden />
+          </div>
+          <input type="search" id="mgrPlFilter" class="pl-filter-input" data-i18n-ph="label.filterPlaylist" placeholder="Filter tracks or #index..." hidden />
+          <div id="mgrPlaylistList" class="playlist-list"></div>
+        </div>
+      </div>
+
+      <div id="mgrProbeBox" class="probe-box" hidden></div>
+    </section>
+
+    <!-- Collapsible Settings Drawer -->
+    <section class="card custom-drawer" id="mgrCustomDrawer" hidden>
+      <div class="drawer-head">
+        <h2 data-i18n="nav.settings">Settings</h2>
+        <div class="drawer-actions">
+          <button type="button" class="btn small ghost" id="mgrBtnExportCfg" data-i18n="action.exportJson">Export JSON</button>
+          <button type="button" class="btn small ghost" id="mgrBtnImportCfg" data-i18n="action.importJson">Import JSON</button>
+          <input type="file" id="mgrImportFile" accept=".json,application/json" hidden />
+          <button type="button" class="btn small" id="mgrBtnUpdateYtdlp" data-i18n="action.updateYtdlp">Update yt-dlp</button>
+          <button type="button" class="btn small primary" id="mgrBtnSaveSettings" data-i18n="action.save">Save Settings</button>
+        </div>
+      </div>
+
+      <div class="settings-sec-lbl" data-i18n="set.groupDownloads">Downloads &amp; Naming</div>
+      <div class="custom-grid">
+        <div class="field">
+          <label for="cfgDownloadDir" data-i18n="label.downloadDir">Download folder</label>
+          <div class="rate-row">
+            <input type="text" id="cfgDownloadDir" />
+            <button type="button" class="btn small" id="cfgBtnBrowse" data-i18n="action.browse">Browse...</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="cfgDefaultPreset" data-i18n="set.defaultPreset">Default quality</label>
+          <select id="cfgDefaultPreset">
+            <option value="best_mp4" data-i18n="preset.best_mp4">Best MP4</option>
+            <option value="1080p" data-i18n="preset.1080p">1080p MP4</option>
+            <option value="720p" data-i18n="preset.720p">720p MP4</option>
+            <option value="audio_mp3" data-i18n="preset.audio_mp3">Audio MP3</option>
+            <option value="audio_m4a" data-i18n="preset.audio_m4a">Audio M4A</option>
+            <option value="audio_wav" data-i18n="preset.audio_wav">Audio WAV (48kHz AE)</option>
+            <option value="clip_gif" data-i18n="preset.clip_gif">Animated GIF (Clip)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="cfgTemplate" data-i18n="set.filenameTemplate">Filename pattern</label>
+          <select id="cfgTemplate">
+            <option value="title_id" data-i18n="set.tplTitleId">Title + [ID].ext</option>
+            <option value="title_only" data-i18n="set.tplTitleOnly">Title only.ext</option>
+            <option value="uploader_title" data-i18n="set.tplUploaderTitle">Channel - Title.ext</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="cfgConflictPolicy" data-i18n="set.conflictPolicy">File conflict</label>
+          <select id="cfgConflictPolicy">
+            <option value="rename" data-i18n="set.conflictRename">Auto-rename (1)</option>
+            <option value="overwrite" data-i18n="set.conflictOverwrite">Overwrite</option>
+            <option value="skip" data-i18n="set.conflictSkip">Skip existing</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="mgrRecentDirs" class="recent-chips"></div>
+
+      <div class="settings-sec-lbl" data-i18n="set.groupPerformance">Performance &amp; Speed</div>
+      <div class="custom-grid">
+        <div class="field">
+          <label for="cfgMaxConcurrent" data-i18n="set.maxConcurrent">Max parallel downloads (1-5)</label>
+          <input type="number" id="cfgMaxConcurrent" min="1" max="5" value="2" class="tabular" />
+        </div>
+        <div class="field">
+          <label for="cfgRatePreset" data-i18n="set.rateLimit">Speed limit</label>
+          <div class="rate-row">
+            <select id="cfgRatePreset">
+              <option value="" data-i18n="set.rateUnlimited">Unlimited</option>
+              <option value="500K">500 KB/s</option>
+              <option value="1M">1 MB/s</option>
+              <option value="2M">2 MB/s</option>
+              <option value="5M">5 MB/s</option>
+              <option value="10M">10 MB/s</option>
+              <option value="custom" data-i18n="set.rateCustom">Custom...</option>
+            </select>
+            <input type="text" id="cfgRateCustom" placeholder="1.5M" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="cfgAriaConns" data-i18n="set.ariaConns">aria2c connections</label>
+          <select id="cfgAriaConns">
+            <option value="16">16</option>
+            <option value="8">8</option>
+            <option value="4">4</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="cfgSponsorBlock" data-i18n="set.sponsorblock">SponsorBlock</label>
+          <select id="cfgSponsorBlock">
+            <option value="off" data-i18n="set.sbOff">Off</option>
+            <option value="sponsor" data-i18n="set.sbSponsor">Skip sponsors</option>
+            <option value="all" data-i18n="set.sbAll">Skip Intro/Outro/Sponsor</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="settings-sec-lbl" data-i18n="set.groupTools">Folder Categories &amp; Tools</div>
+      <div class="custom-grid" id="mgrCategoryGrid">
+        <div class="field">
+          <label for="cfgVideoDir" data-i18n="set.videoDir">Video folder</label>
+          <div class="rate-row">
+            <input type="text" id="cfgVideoDir" />
+            <button type="button" class="btn small" id="cfgBtnBrowseVideo" data-i18n="action.browse">Browse...</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="cfgAudioDir" data-i18n="set.audioDir">Music folder</label>
+          <div class="rate-row">
+            <input type="text" id="cfgAudioDir" />
+            <button type="button" class="btn small" id="cfgBtnBrowseAudio" data-i18n="action.browse">Browse...</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-sec-lbl" data-i18n="set.groupWidgets">Widgets &amp; Automation</div>
+      <div class="toggles-grid">
+        <label class="toggle-item">
+          <input type="checkbox" id="cfgUseAria2" />
+          <span data-i18n="set.useAria2">Multi-thread aria2c acceleration</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="cfgCategoryDirs" />
+          <span data-i18n="set.categoryDirs">Separate Video / Music folders</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="cfgEmbedThumb" />
+          <span data-i18n="set.embedThumb">Embed cover art &amp; metadata</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="cfgBrowserCookies" />
+          <span data-i18n="set.browserCookies">Use Chrome cookies (private/age-restricted)</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="cfgShowYtBtn" />
+          <span data-i18n="set.showYtBtn">Show floating widget on YouTube</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="cfgShowMediaBtn" />
+          <span data-i18n="set.showMediaBtn">Show floating media detector on other sites</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="cfgQuietYtBtn" />
+          <span data-i18n="set.quietYt">Fade YouTube pill when idle</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="cfgEmbedSubs" />
+          <span data-i18n="set.embedSubs">Embed subtitles (VI / EN)</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="cfgSaveSubsFile" />
+          <span data-i18n="set.saveSubsFile">Save .srt subtitle file</span>
+        </label>
+        <label class="toggle-item" data-i18n-title="set.autoAiSubsDesc" title="Run local Whisper after download (auto-synced to download speed)">
+          <input type="checkbox" id="cfgAutoAiSubs" />
+          <span data-i18n="set.autoAiSubs">Auto-generate AI subtitles (.srt)</span>
+        </label>
+        <label class="toggle-item" data-i18n-title="set.forceCfrDesc" title="Fixes VFR audio/video sync drift from TikTok/Facebook in After Effects">
+          <input type="checkbox" id="cfgForceCfr" />
+          <span data-i18n="set.forceCfr">Lock Constant Frame Rate (CFR)</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="cfgNotify" />
+          <span data-i18n="set.notify">Desktop notifications</span>
+        </label>
+      </div>
+      <div class="custom-grid whisper-grid" style="margin-top:8px">
+        <div class="field">
+          <label for="cfgWhisperModel" data-i18n="set.whisperModel">AI Subtitle Model</label>
+          <select id="cfgWhisperModel">
+            <option value="tiny" data-i18n="set.whisperModelTiny">tiny (~75 MB · Fastest)</option>
+            <option value="base" data-i18n="set.whisperModelBase">base (~140 MB · Fast)</option>
+            <option value="small" data-i18n="set.whisperModelSmall">small (~460 MB · Balanced)</option>
+            <option value="medium" data-i18n="set.whisperModelMedium">medium (~1.5 GB · Accurate)</option>
+            <option value="large-v3-turbo" data-i18n="set.whisperModelLarge">large-v3-turbo (Best quality)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="cfgWhisperLang" data-i18n="set.whisperLang">AI Subtitle Language</label>
+          <select id="cfgWhisperLang">
+            <option value="auto" data-i18n="set.whisperLangAuto">Auto-detect</option>
+            <option value="vi" data-i18n="set.whisperLangVi">Vietnamese (vi)</option>
+            <option value="en" data-i18n="set.whisperLangEn">English (en)</option>
+            <option value="ja" data-i18n="set.whisperLangJa">Japanese (ja)</option>
+            <option value="ko" data-i18n="set.whisperLangKo">Korean (ko)</option>
+            <option value="zh" data-i18n="set.whisperLangZh">Chinese (zh)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="settings-sec-lbl" data-i18n="set.groupProductivity">Productivity &amp; Audio Polish</div>
+      <div class="toggles-grid">
+        <label class="toggle-item" data-i18n-title="set.duplicateGuardDesc" title="Warn before downloading a URL that is already queued or completed">
+          <input type="checkbox" id="cfgDuplicateGuard" />
+          <span data-i18n="set.duplicateGuard">Duplicate download guard</span>
+        </label>
+        <label class="toggle-item" data-i18n-title="set.smartRoutingDesc" title="Route downloads into matching domain subfolders">
+          <input type="checkbox" id="cfgSmartRouting" />
+          <span data-i18n="set.smartRouting">Smart domain folder routing</span>
+        </label>
+        <label class="toggle-item" data-i18n-title="set.loudnormDesc" title="Normalize audio loudness to -14 LUFS">
+          <input type="checkbox" id="cfgLoudnorm" />
+          <span data-i18n="set.loudnorm">Normalize audio loudness (-14 LUFS)</span>
+        </label>
+        <label class="toggle-item" data-i18n-title="set.trimSilenceDesc" title="Trim leading and trailing silence from audio">
+          <input type="checkbox" id="cfgTrimSilence" />
+          <span data-i18n="set.trimSilence">Trim leading/trailing silence</span>
+        </label>
+      </div>
+
+      <div id="mgrFolderRulesBox" class="folder-rules-box" hidden>
+        <div class="folder-rules-head">
+          <span class="folder-rules-lbl" data-i18n="set.folderRules">Custom Domain Folder Rules</span>
+          <span class="folder-rules-hint" data-i18n="set.folderRulesHint">Map domains to subfolders inside your Download folder</span>
+        </div>
+        <div class="rule-add-row">
+          <input type="text" id="inpRuleDomain" data-i18n-ph="set.ruleDomainPh" placeholder="Domain (e.g. youtube.com)" maxlength="120" />
+          <input type="text" id="inpRuleSubdir" data-i18n-ph="set.ruleSubdirPh" placeholder="Subfolder (e.g. YouTube)" maxlength="80" />
+          <button type="button" class="btn small" id="btnAddFolderRule" data-i18n="action.addRule">Add Rule</button>
+        </div>
+        <div id="mgrFolderRulesList" class="folder-rules-list" hidden></div>
+      </div>
+
+      <div class="settings-sec-lbl" data-i18n="speed.title">Video Speed &amp; Hotkeys</div>
+      <div class="toggles-grid">
+        <label class="toggle-item">
+          <input type="checkbox" id="cfgSpeedEnabled" />
+          <span data-i18n="speed.enable">Enable playback speed control</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="cfgSpeedBadge" />
+          <span data-i18n="speed.showBadge">Show speed badge</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="cfgSpeedHotkeys" />
+          <span data-i18n="speed.hotkeys">Keyboard shortcuts</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="cfgSpeedRemember" />
+          <span data-i18n="speed.remember">Remember per site</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="cfgSpeedHold" />
+          <span id="lblMgrHoldSpeed">Hold H for 2x</span>
+        </label>
+      </div>
+      <div class="custom-grid" style="margin-top:8px">
+        <div class="field">
+          <label for="cfgSpeedStep" data-i18n="speed.step">Speed step</label>
+          <select id="cfgSpeedStep">
+            <option value="0.05">0.05x</option>
+            <option value="0.1">0.1x</option>
+            <option value="0.25">0.25x</option>
+            <option value="0.5">0.5x</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="cfgSpeedPreferred" data-i18n="speed.preferred">Preferred speed</label>
+          <select id="cfgSpeedPreferred">
+            <option value="1.25">1.25x</option>
+            <option value="1.5">1.5x</option>
+            <option value="1.75">1.75x</option>
+            <option value="2">2.0x</option>
+            <option value="2.5">2.5x</option>
+            <option value="3">3.0x</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="cfgSpeedHoldRate" data-i18n="speed.holdRate">Hold-to-Speed rate</label>
+          <select id="cfgSpeedHoldRate">
+            <option value="1.5">1.5x</option>
+            <option value="2">2.0x</option>
+            <option value="2.5">2.5x</option>
+            <option value="3">3.0x</option>
+          </select>
+        </div>
+      </div>
+      <div class="hotkey-legend tabular" id="mgrHotkeyLegend" data-i18n="speed.hotkeyLegend">S/D ±step · R 1x · G Fav · Hold H 2x · Z/X ±10s · V Badge</div>
+    </section>
+
+    <!-- Queue Filters & Batch Controls -->
+    <section class="toolbar">
+      <div class="filters" id="mgrFilters">
+        <button type="button" class="filter-btn active" data-filter="all"><span data-i18n="filter.all">All</span> <span class="cnt tabular" data-cnt="all">0</span></button>
+        <button type="button" class="filter-btn" data-filter="active"><span data-i18n="filter.active">Active</span> <span class="cnt tabular" data-cnt="active">0</span></button>
+        <button type="button" class="filter-btn" data-filter="paused"><span data-i18n="filter.paused">Paused</span> <span class="cnt tabular" data-cnt="paused">0</span></button>
+        <button type="button" class="filter-btn" data-filter="completed"><span data-i18n="filter.completed">Done</span> <span class="cnt tabular" data-cnt="completed">0</span></button>
+        <button type="button" class="filter-btn" data-filter="stopped"><span data-i18n="filter.stopped">Failed / Canceled</span> <span class="cnt tabular" data-cnt="stopped">0</span></button>
+      </div>
+
+      <div class="batch-controls">
+        <div class="search-wrap">
+          <span class="search-ico" id="iconMgrSearch"></span>
+          <input type="search" id="mgrSearch" data-i18n-ph="label.searchPlaceholder" placeholder="Search filename or URL..." />
+        </div>
+        <button type="button" class="btn small" id="mgrBtnPauseAll" data-i18n="action.pauseAll">Pause All</button>
+        <button type="button" class="btn small" id="mgrBtnResumeAll" data-i18n="action.resumeAll">Resume All</button>
+        <button type="button" class="btn small" id="mgrBtnRetryFailed" data-i18n="action.retryFailed">Retry Failed</button>
+        <button type="button" class="btn small danger-outline" id="mgrBtnClearHistory" data-i18n="action.clearHistory">Clear History</button>
+      </div>
+    </section>
+
+    <main id="mgrJobsList" class="jobs-grid"></main>
+  </div>
+  <script src="manager.js"></script>
+</body>
+</html>
