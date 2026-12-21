@@ -43,10 +43,10 @@ A cross-platform **Manifest V3** browser extension and local **Python Native Mes
 
 Download the package for your operating system from the **[v2.5.0 Release](https://github.com/mgmvnevent/Fastget-brw-ext/releases/tag/v2.5.0)** (verified SHA-256 checksums are published in the release notes and asset digests):
 
-- `yt-dlp-chrome-bridge-v2.5.0-portable-all-os.zip` — Windows, macOS & Linux
-- `yt-dlp-chrome-bridge-v2.5.0-windows.zip` — Windows
-- `yt-dlp-chrome-bridge-v2.5.0-macos.zip` — macOS
-- `yt-dlp-chrome-bridge-v2.5.0-linux.tar.gz` — Linux
+- `Fastget-brw-ext-v2.5.0-portable-all-os.zip` — Windows, macOS & Linux
+- `Fastget-brw-ext-v2.5.0-windows.zip` — Windows
+- `Fastget-brw-ext-v2.5.0-macos.zip` — macOS
+- `Fastget-brw-ext-v2.5.0-linux.tar.gz` — Linux
 
 ---
 
