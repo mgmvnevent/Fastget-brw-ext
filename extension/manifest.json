@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "YT-DLP + IDM Bridge",
   "version": "2.5.0",
-  "description": "Bắt link YouTube, Playlist, Clip & Media đa trang tốc độ cao bằng yt-dlp + aria2c + ffmpeg, hỗ trợ gửi link sang IDM.",
+  "description": "High-speed YouTube, playlist, clip & universal media downloader powered by yt-dlp, aria2c & ffmpeg, with Windows IDM bridge.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAl5hZIxmpxf8adzW3wfMkk2n3lkVF73rNd7a0K4tEVyZvGoNcRcu/UQti0pTP0l/p6eCeaWoezXaLU/vKStdT6903jiFqvbhpb0dRcbXjaTai7zvAMvBfqB/bWLrzZC1mBMy5CU5PSLOLHh+ieezPGL3sdUhepn6JjaPfekOKydKT1tnsrpjboqc2ny1PVi4yZ4UoP/KgDtkOW5Kj8djcWTT3Zw/Qnptgjutr+20F/ZYyFTt/mgIZlqSZHkj/B4SCfzWW5vcaVk861ImiRo/7oTFh2/ybCpYkck4DvtIU9SCfeFxPKJbaZIHO6LxPJxraR4sNT4n/JPtz0O8qnnbYQwIDAQAB",
   "icons": {
     "16": "icons/icon16.png",

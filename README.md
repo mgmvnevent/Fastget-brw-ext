@@ -41,14 +41,12 @@ A cross-platform **Manifest V3** browser extension and local **Python Native Mes
 
 ## Pre-Built Downloads (`v2.5.0`)
 
-Download the package for your operating system from the **[v2.5.0 Release](https://github.com/mgmvnevent/Fastget-brw-ext/releases/tag/v2.5.0)**:
+Download the package for your operating system from the **[v2.5.0 Release](https://github.com/mgmvnevent/Fastget-brw-ext/releases/tag/v2.5.0)** (verified SHA-256 checksums are published in the release notes and asset digests):
 
-| Package | Size | SHA-256 |
-| --- | ---: | --- |
-| `yt-dlp-chrome-bridge-v2.5.0-portable-all-os.zip` | 321,530 B | `8ea440503664f219f64ac7044d158ee933abf410f87ee0fe7be54a346ef6e239` |
-| `yt-dlp-chrome-bridge-v2.5.0-windows.zip` | 318,474 B | `7d65d4a96bd06b66fdabe0dcd568e4046d82941b550007c7123d5a484295e609` |
-| `yt-dlp-chrome-bridge-v2.5.0-macos.zip` | 318,395 B | `80e719e5bd9e37a440c20ea065570295ec64ffefcb9f4fc684717519364eeb80` |
-| `yt-dlp-chrome-bridge-v2.5.0-linux.tar.gz` | 308,921 B | `d8da9f9a45213c2e11b23617bd78d4a4912e2e3e95dd39b4226276ef7097d480` |
+- `yt-dlp-chrome-bridge-v2.5.0-portable-all-os.zip` — Windows, macOS & Linux
+- `yt-dlp-chrome-bridge-v2.5.0-windows.zip` — Windows
+- `yt-dlp-chrome-bridge-v2.5.0-macos.zip` — macOS
+- `yt-dlp-chrome-bridge-v2.5.0-linux.tar.gz` — Linux
 
 ---
 
@@ -149,7 +147,8 @@ Fastget-brw-ext/
 ├── install_host.ps1        # Windows native host installer
 ├── uninstall_host.ps1
 ├── README.md
-└── README.vi.md
+├── README.vi.md
+└── LICENSE
 ```
 
 ---
@@ -171,3 +170,9 @@ Verified on macOS with Python 3.9.6 and Python 3.14.10 (`68 tests — OK`, 1 liv
 - Browser cookies passed for authenticated downloads are written to ephemeral temporary files and deleted immediately after each job completes or fails.
 - Query secrets/tokens are redacted from logs and stored job metadata.
 - The public RSA key inside `extension/manifest.json` and `host/extension_key_info.json` is intentionally public so Chrome assigns a consistent extension ID (`bokhbbhiiojnhnmpemjccnbjmhibocjk`) for Native Messaging.
+
+---
+
+## License
+
+Licensed under the [MIT License](./LICENSE) © 2026 `mgmvnevent`.
